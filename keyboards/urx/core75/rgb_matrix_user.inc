@@ -1,5 +1,10 @@
 #include "palettefx.inc"
 
+// Custom curated effects. Must be included BEFORE DIRECT so that DIRECT
+// remains the last enum entry (VIA selects it with mode 255, which clamps to
+// RGB_MATRIX_EFFECT_MAX - 1).
+#include "core75_effects.inc"
+
 RGB_MATRIX_EFFECT(DIRECT)
 
 #ifdef RGB_MATRIX_CUSTOM_EFFECT_IMPLS
