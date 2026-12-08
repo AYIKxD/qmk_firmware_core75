@@ -78,8 +78,11 @@ typedef struct PACKED {
 typedef union rgb_config_t {
     uint64_t raw;
     struct PACKED {
-        uint8_t     enable : 2;
-        uint8_t     mode : 6;
+        uint8_t     enable : 1;
+        // Widened from 6 to 7 bits to allow more than 64 total effects
+        // (URX Core75 custom effect set). Still packs into the same byte,
+        // so sizeof(rgb_config_t) and the EEPROM layout size are unchanged.
+        uint8_t     mode : 7;
         hsv_t       hsv;
         uint8_t     speed;
         led_flags_t flags;
