@@ -94,3 +94,9 @@ GRAPHICS
 *.hex binary
 *.eep binary
 nix/sources.nix linguist-generated=true
+
+# Git LFS: built firmware / large binary artifacts shipped under extras/
+extras/*.bin filter=lfs diff=lfs merge=lfs -text
+extras/**/*.bin filter=lfs diff=lfs merge=lfs -text
+extras/*.hex filter=lfs diff=lfs merge=lfs -text
+extras/*.uf2 filter=lfs diff=lfs merge=lfs -text

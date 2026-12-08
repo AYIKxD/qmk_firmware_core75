@@ -37,6 +37,11 @@ quantum/version.h
 *.qmk
 *.uf2
 
+# But DO track shipped firmware binaries under extras/ (stored via Git LFS)
+!extras/*.bin
+!extras/*.hex
+!extras/*.uf2
+
 # DD config at wrong location
 /keyboards/**/keymaps/*/info.json
 /keyboards/**/keymaps/*/keyboard.json
