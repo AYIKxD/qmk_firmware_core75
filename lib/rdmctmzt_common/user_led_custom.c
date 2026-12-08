@@ -31,6 +31,42 @@ uint8_t Led_Wave_Pwm_Tab[128] = {
 #define ES_PWM_WS2812_H_VALUE (43)
 #define ES_PWM_WS2812_L_VALUE (17)
 
+// ===========================================================================
+// RGB colour calibration (cyan switch-housing compensation)
+// ===========================================================================
+// The Core75's cyan-tinted switch housings do not transmit red, green and
+// blue equally, so a colour requested by the host software does not match
+// what the eye actually sees.
+//
+// Calibration data point (measured by the owner):
+//     Software colour #ff3dab (255, 61, 171)  ->  looks white.
+// That means, relative to each other, the housing transmits roughly
+//     R x 1.00,  G x (255 / 61 = 4.18),  B x (255 / 171 = 1.49).
+// To make a requested colour appear as requested, the driver must emit the
+// *inverse* of that transmission, i.e. scale each channel by
+//     R x 255/255,  G x 61/255,  B x 171/255.
+//
+// These gains are 0-255 (255 = 100%, no change) and can be overridden from
+// the keyboard / keymap config.h. Set RGB_CAL_ENABLE to 0 to disable entirely.
+#ifndef RGB_CAL_ENABLE
+#    define RGB_CAL_ENABLE 1
+#endif
+#ifndef RGB_CAL_R
+#    define RGB_CAL_R 255
+#endif
+#ifndef RGB_CAL_G
+#    define RGB_CAL_G 61
+#endif
+#ifndef RGB_CAL_B
+#    define RGB_CAL_B 171
+#endif
+
+// Scales `value` by `gain`/255 with round-to-nearest. Gains are <= 255, so
+// the result can never overflow past the original value.
+static inline uint8_t rgb_cal_scale(uint8_t value, uint8_t gain) {
+    return (uint8_t)(((uint16_t)value * gain + 127) / 255);
+}
+
 rgb_led_t                     rgb_matrix_ws2812_array[RGB_MATRIX_LED_COUNT];
 uint8_t                       g_es_pwm_rgb_matrix_array_dma_buf[(RGB_MATRIX_LED_COUNT * ES_PWM_LED_BYTE) + 2] = {0};
 md_dma_channel_config_typedef DMA_list[5]                                                                     = {0};
@@ -189,6 +225,15 @@ void rgb_matrix_driver_set_color(int index, uint8_t r, uint8_t g, uint8_t b) {
     } else if (index == 0) {
         Led_Flash_Busy = true;
     }
+
+#if RGB_CAL_ENABLE
+    // Compensate for the uneven transmission of the cyan switch housings so
+    // that host-requested colours match what the eye sees. RGB_CAL_R/G/B are
+    // 0-255 gains (255 = unchanged). When all three are 255 this is a no-op.
+    r = rgb_cal_scale(r, RGB_CAL_R);
+    g = rgb_cal_scale(g, RGB_CAL_G);
+    b = rgb_cal_scale(b, RGB_CAL_B);
+#endif
 
     if (rgb_matrix_ws2812_array[index].r == r && rgb_matrix_ws2812_array[index].g == g && rgb_matrix_ws2812_array[index].b == b) {
         return;
