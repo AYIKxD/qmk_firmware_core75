@@ -113,7 +113,35 @@ void matrix_scan_user(void) {
 #endif
 }
 
+// ===========================================================================
+// Knob push-button: toggle mute + media stop/play
+//
+// The encoder's center switch is the matrix key at [0][15], bound to the
+// custom keycode KNOB_TOGGLE (see config.h / keymap.c). The firmware cannot
+// read the player's state, so the knob tracks its own: press 1 mutes + stops
+// (KC_MSTP), press 2 un-mutes + resumes (KC_MPLY). The keycode is fully
+// consumed here (returns false) so it never reaches the generic decoder.
+//
+// Adopted from whyshhnuv/urx-core75-fw ("core75: Toggle mute + stop/play on
+// knob press") by whyshhnuv <vsht700@gmail.com>.
+// ===========================================================================
+static bool knob_is_muted = false;
+
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+    // KNOB_TOGGLE is the compiled default for the encoder push (matrix [0][15]).
+    // Also catch a plain KC_MUTE at that same position, so the feature works on
+    // keyboards whose dynamic-keymap EEPROM still holds the older default and
+    // has not been reset yet.
+    bool is_knob = (keycode == KNOB_TOGGLE) ||
+                   (keycode == KC_MUTE && record->event.key.row == 0 && record->event.key.col == 15);
+    if (is_knob) {
+        if (record->event.pressed) {
+            knob_is_muted = !knob_is_muted;
+            tap_code_delay(KC_MUTE, 20);
+            tap_code_delay(knob_is_muted ? KC_MSTP : KC_MPLY, 20);
+        }
+        return false;
+    }
     return kb_process_record_common(keycode, record);
 }
 
